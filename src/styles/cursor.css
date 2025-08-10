@@ -1,0 +1,19 @@
+/* Cursor pointer para elementos interativos */
+button,
+select,
+[role="button"],
+[type="button"],
+[type="submit"],
+[type="reset"],
+a[href],
+label[for],
+input[type="radio"],
+input[type="checkbox"] {
+  cursor: pointer !important;
+}
+
+button:hover,
+select:hover,
+a:hover {
+  cursor: pointer !important;
+}

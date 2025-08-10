@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model AreaEnsino {
+  id         Int          @id @default(autoincrement())
+  nome       String       @unique
+  cor        String?
+  disciplinas Disciplina[]
+  professores Professor[]
+  diasAC      DiaAC[]
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+model Disciplina {
+  id               Int                @id @default(autoincrement())
+  nome             String
+  tipo             TipoDisciplina
+  cargaHoraria     Int
+  areaEnsinoId     Int
+  areaEnsino       AreaEnsino         @relation(fields: [areaEnsinoId], references: [id])
+  turmas           TurmaDisciplina[]
+  professores      ProfessorDisciplina[]
+  horarios         Horario[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+}
+
+model Professor {
+  id                     Int                   @id @default(autoincrement())
+  
+  // Informações Pessoais
+  nomeCompleto           String
+  cpf                    String?               @unique
+  dataNascimento         DateTime?
+  sexo                   Sexo?
+  
+  // Contato
+  email                  String                @unique
+  telefone               String?
+  endereco               String?
+  cep                    String?
+  
+  // Dados Acadêmicos
+  formacao               String?
+  especializacao         String?
+  cargaHorariaMaximaSemana Int                 @default(40)
+  
+  // Dados do Sistema (compatibilidade)
+  senhaHash              String
+  tempoEscolaMeses       Int                   @default(0)
+  areaEnsinoId           Int?
+  areaEnsino             AreaEnsino?           @relation(fields: [areaEnsinoId], references: [id])
+  jornadaSemanal         Int                   @default(40)
+  turnoPreferido         Turno?
+  diaFolga1              DiaSemana?
+  diaFolga2              DiaSemana?
+  aceitaHorasExtras      Boolean               @default(false)
+  reduzido               Boolean               @default(false)
+  
+  // Disponibilidade
+  turnosDisponiveis      Turno[]
+  diasDisponiveis        DiaSemana[]
+  horariosIndisponiveis  Json?                 // Armazena matriz de horários indisponíveis
+  preferenciaSalas       String?
+  
+  // Dados Administrativos
+  dataAdmissao           DateTime?
+  status                 StatusProfessor       @default(ATIVO)
+  observacoes            String?
+  
+  // Relacionamentos
+  disciplinas            ProfessorDisciplina[]
+  horarios               Horario[]
+  
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
+}
+
+model ProfessorDisciplina {
+  professorId Int
+  disciplinaId Int
+  professor   Professor @relation(fields: [professorId], references: [id])
+  disciplina  Disciplina @relation(fields: [disciplinaId], references: [id])
+  @@id([professorId, disciplinaId])
+}
+
+model Turma {
+  id             Int                @id @default(autoincrement())
+  nome           String
+  ano            Int
+  turno          Turno
+  capacidade     Int?
+  disciplinas    TurmaDisciplina[]
+  horarios       Horario[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+}
+
+model TurmaDisciplina {
+  turmaId      Int
+  disciplinaId Int
+  turma        Turma       @relation(fields: [turmaId], references: [id])
+  disciplina   Disciplina  @relation(fields: [disciplinaId], references: [id])
+  @@id([turmaId, disciplinaId])
+}
+
+model Horario {
+  id            Int         @id @default(autoincrement())
+  turmaId       Int
+  turma         Turma       @relation(fields: [turmaId], references: [id])
+  disciplinaId  Int
+  disciplina    Disciplina  @relation(fields: [disciplinaId], references: [id])
+  professorId   Int?
+  professor     Professor?  @relation(fields: [professorId], references: [id])
+  diaSemana     DiaSemana
+  slotIndex     Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model DiaAC {
+  id           Int         @id @default(autoincrement())
+  areaEnsinoId Int
+  areaEnsino   AreaEnsino  @relation(fields: [areaEnsinoId], references: [id])
+  diaSemana    DiaSemana
+  createdAt    DateTime    @default(now())
+}
+
+enum TipoDisciplina {
+  INTERDISCIPLINAR
+  DISCIPLINAR
+}
+
+enum Turno {
+  MANHA
+  TARDE
+  NOITE
+  INTEGRAL
+}
+
+enum DiaSemana {
+  SEGUNDA
+  TERCA
+  QUARTA
+  QUINTA
+  SEXTA
+}
+
+enum Sexo {
+  M
+  F
+  OUTRO
+}
+
+enum StatusProfessor {
+  ATIVO
+  INATIVO
+  LICENCA
+  AFASTADO
+}
