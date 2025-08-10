@@ -1,0 +1,264 @@
+// ============================================================================
+// BACKUP DO SCHEMA PRISMA - PLANEJA ESCOLA
+// Data: 10/08/2025
+// Versão: v1.0 - Estado inicial completo do sistema
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// MODELOS PRINCIPAIS
+// ============================================================================
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  nome      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Professor {
+  id                    Int      @id @default(autoincrement())
+  nomeCompleto          String
+  dataNascimento        DateTime?
+  cpf                   String   @unique
+  rg                    String?
+  telefone              String?
+  celular               String?
+  email                 String   @unique
+  emailInstitucional    String?
+  endereco              String?
+  formacao              String?
+  especializacao        String?
+  registro              String?  @unique
+  matricula             String   @unique
+  dataAdmissao          DateTime @map("dataIngressoEscola")
+  salario               Decimal? @db.Decimal(10, 2)
+  cargaHoraria          Int?
+  status                StatusProfessor @default(ATIVO)
+  disponibilidade       Json?
+  restricoes            Json?
+  prioridades           Json?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relacionamentos
+  disciplinas           ProfessorDisciplina[]
+  horarios              Horario[]
+  areas                 ProfessorAreaEnsino[]
+
+  @@map("professores")
+}
+
+model AreaEnsino {
+  id          Int    @id @default(autoincrement())
+  nome        String @unique
+  cor         String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  disciplinas Disciplina[]
+  professores ProfessorAreaEnsino[]
+
+  @@map("areas_ensino")
+}
+
+model Disciplina {
+  id            Int             @id @default(autoincrement())
+  nome          String
+  codigo        String?         @unique
+  tipo          TipoDisciplina  @default(DISCIPLINAR)
+  cargaHoraria  Int
+  areaEnsinoId  Int
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  // Relacionamentos
+  areaEnsino    AreaEnsino              @relation(fields: [areaEnsinoId], references: [id])
+  professores   ProfessorDisciplina[]
+  turmas        TurmaDisciplina[]
+  horarios      Horario[]
+
+  @@map("disciplinas")
+}
+
+model Turma {
+  id          Int         @id @default(autoincrement())
+  nome        String
+  ano         Int
+  turno       TurnoTurma
+  capacidade  Int?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relacionamentos
+  disciplinas TurmaDisciplina[]
+  horarios    Horario[]
+
+  @@map("turmas")
+}
+
+model Horario {
+  id            Int         @id @default(autoincrement())
+  turmaId       Int
+  disciplinaId  Int
+  professorId   Int?
+  diaSemana     DiaSemana
+  slotIndex     Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  // Relacionamentos
+  turma         Turma       @relation(fields: [turmaId], references: [id])
+  disciplina    Disciplina  @relation(fields: [disciplinaId], references: [id])
+  professor     Professor?  @relation(fields: [professorId], references: [id])
+
+  @@unique([turmaId, diaSemana, slotIndex])
+  @@map("horarios")
+}
+
+// ============================================================================
+// TABELAS DE RELACIONAMENTO (N:N)
+// ============================================================================
+
+model ProfessorDisciplina {
+  professorId   Int
+  disciplinaId  Int
+  createdAt     DateTime @default(now())
+
+  // Relacionamentos
+  professor     Professor  @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  disciplina    Disciplina @relation(fields: [disciplinaId], references: [id], onDelete: Cascade)
+
+  @@id([professorId, disciplinaId])
+  @@map("professor_disciplinas")
+}
+
+model ProfessorAreaEnsino {
+  professorId   Int
+  areaEnsinoId  Int
+  createdAt     DateTime @default(now())
+
+  // Relacionamentos
+  professor     Professor  @relation(fields: [professorId], references: [id], onDelete: Cascade)
+  areaEnsino    AreaEnsino @relation(fields: [areaEnsinoId], references: [id], onDelete: Cascade)
+
+  @@id([professorId, areaEnsinoId])
+  @@map("professor_areas_ensino")
+}
+
+model TurmaDisciplina {
+  turmaId       Int
+  disciplinaId  Int
+  createdAt     DateTime @default(now())
+
+  // Relacionamentos
+  turma         Turma      @relation(fields: [turmaId], references: [id], onDelete: Cascade)
+  disciplina    Disciplina @relation(fields: [disciplinaId], references: [id], onDelete: Cascade)
+
+  @@id([turmaId, disciplinaId])
+  @@map("turma_disciplinas")
+}
+
+// ============================================================================
+// MODELOS FUTUROS (PREPARAÇÃO)
+// ============================================================================
+
+// Modelo para sistema de Planejamentos Pedagógicos (não implementado ainda)
+// model Planejamento {
+//   id            Int                   @id @default(autoincrement())
+//   titulo        String
+//   disciplinaId  Int
+//   periodo       String
+//   anoLetivo     Int
+//   objetivos     String?
+//   conteudos     String?
+//   metodologia   String?
+//   status        StatusPlanejamento    @default(PENDENTE)
+//   createdAt     DateTime              @default(now())
+//   updatedAt     DateTime              @updatedAt
+//
+//   // Relacionamentos
+//   disciplina    Disciplina            @relation(fields: [disciplinaId], references: [id])
+//
+//   @@map("planejamentos")
+// }
+
+// Modelo para sistema de AC (Atividades Complementares)
+model DiaAC {
+  id          Int       @id @default(autoincrement())
+  data        DateTime
+  descricao   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("dias_ac")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum StatusProfessor {
+  ATIVO
+  INATIVO
+  LICENCA
+  AFASTADO
+}
+
+enum TipoDisciplina {
+  DISCIPLINAR
+  DIVERSIFICADA
+  ELETIVA
+}
+
+enum TurnoTurma {
+  MATUTINO
+  VESPERTINO
+  NOTURNO
+  INTEGRAL
+}
+
+enum DiaSemana {
+  SEGUNDA
+  TERCA
+  QUARTA
+  QUINTA
+  SEXTA
+}
+
+// enum StatusPlanejamento {
+//   PENDENTE
+//   EM_ANDAMENTO
+//   CONCLUIDO
+//   REVISAO
+// }
+
+// ============================================================================
+// NOTAS DE VERSÃO
+// ============================================================================
+
+// v1.0 (10/08/2025):
+// - Estrutura inicial completa
+// - Modelo Professor com sistema avançado de disponibilidade
+// - Relacionamentos N:N implementados
+// - Sistema de horários com algoritmo de geração
+// - Preparação para expansão futura (Planejamentos)
+//
+// Próximas versões:
+// - Implementar modelo Planejamento completo
+// - Adicionar relacionamento User <-> Professor
+// - Expandir sistema de validações
+// - Adicionar auditoria e logs
